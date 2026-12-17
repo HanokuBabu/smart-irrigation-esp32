@@ -1,0 +1,5 @@
+- WiFi credentials are defined in `src/config.h`, not `src/main.cpp`.
+- Calibrate SOIL_DRY_VALUE and SOIL_WET_VALUE in `src/config.h` for your soil sensor.
+- Wire relay as active LOW; HIGH on GPIO5 keeps motor off.
+- Build and upload with `pio run -t upload` via PlatformIO.
+- Soil moisture sensor must use GPIO34 (ADC1_CH6) per pinout.
