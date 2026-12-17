@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Irrigation Dashboard - Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; min-height: 100vh; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 30px; position: relative; }
+    h1 { color: #2c3e50; font-size: 2rem; font-weight: 600; }
+    .subtitle { color: #7f8c8d; margin-top: 8px; }
+    .demo-badge { position: absolute; top: 0; right: 0; background: #e74c3c; color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+    .github-link { position: absolute; top: 0; left: 0; color: #3498db; text-decoration: none; font-size: 0.875rem; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+    .github-link:hover { text-decoration: underline; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 20px; }
+    .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); transition: transform 0.2s, box-shadow 0.2s; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+    .card h3 { color: #2c3e50; font-size: 1rem; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .card h3::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .card.soil { --accent: #27ae60; }
+    .card.temp { --accent: #e74c3c; }
+    .card.humidity { --accent: #3498db; }
+    .card.motor { --accent: #f39c12; }
+    .card.settings { --accent: #9b59b6; grid-column: 1 / -1; }
+    .card.irrigation { --accent: #1abc9c; }
+
+    .value { font-size: 3rem; font-weight: 700; color: #2c3e50; line-height: 1; }
+    .value.small { font-size: 2rem; }
+    .unit { font-size: 1rem; color: #7f8c8d; margin-left: 4px; }
+    .label { color: #7f8c8d; font-size: 0.875rem; margin-top: 4px; }
+
+    .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .status-on { background: #e8f8f0; color: #27ae60; }
+    .status-off { background: #fdf2e9; color: #f39c12; }
+    .status-auto { background: #ebf5fb; color: #3498db; }
+    .status-manual { background: #fef5e7; color: #e67e22; }
+
+    .btn { padding: 12px 24px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-primary { background: #27ae60; color: white; }
+    .btn-primary:hover { background: #219a52; }
+    .btn-danger { background: #e74c3c; color: white; }
+    .btn-danger:hover { background: #c0392b; }
+    .btn-secondary { background: #ecf0f1; color: #2c3e50; }
+    .btn-secondary:hover { background: #bdc3c7; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-group { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #ecf0f1; }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-info { display: flex; flex-direction: column; gap: 4px; }
+    .setting-label { font-weight: 500; color: #2c3e50; }
+    .setting-desc { font-size: 0.75rem; color: #7f8c8d; }
+    .setting-control { display: flex; align-items: center; gap: 12px; }
+    input[type="range"] { width: 150px; accent-color: var(--accent); }
+    input[type="number"] { width: 70px; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem; }
+    .toggle { position: relative; width: 56px; height: 28px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #bdc3c7; border-radius: 28px; transition: 0.3s; }
+    .toggle-slider::before { position: absolute; content: ''; height: 22px; width: 22px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    .toggle input:checked + .toggle-slider { background: var(--accent); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(28px); }
+
+    .progress-bar { margin-top: 12px; height: 8px; background: #ecf0f1; border-radius: 4px; overflow: hidden; position: relative; }
+    .progress-bar::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%) no-repeat; background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .progress-fill { height: 100%; background: var(--accent); transition: width 0.8s ease-out; border-radius: 4px; position: relative; z-index: 1; }
+    .threshold-markers { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.7rem; color: #95a5a6; }
+
+    .history-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.875rem; }
+    .history-table th, .history-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #ecf0f1; }
+    .history-table th { color: #7f8c8d; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .history-table tr:hover { background: #f8f9fa; }
+    .history-table td:first-child { font-family: monospace; color: #7f8c8d; }
+
+    .connection-status { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; color: #7f8c8d; margin-top: 20px; padding-top: 20px; border-top: 1px solid #ecf0f1; }
+    .connection-dot { width: 8px; height: 8px; border-radius: 50%; animation: pulse 2s infinite; }
+    .connection-dot.demo { background: #f39c12; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s; }
+    .alert-demo { background: #fef9e7; border: 1px solid #f5d05c; color: #b7950b; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .feature-highlights { background: white; border-radius: 12px; padding: 24px; margin-top: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .feature-highlights h3 { color: #2c3e50; margin-bottom: 16px; font-size: 1.1rem; }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .feature-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: #f8f9fa; border-radius: 8px; }
+    .feature-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+    .feature-text { flex: 1; }
+    .feature-text strong { display: block; color: #2c3e50; margin-bottom: 4px; }
+    .feature-text span { font-size: 0.85rem; color: #7f8c8d; }
+
+    @media (max-width: 600px) {
+      .value { font-size: 2.5rem; }
+      .btn { width: 100%; justify-content: center; }
+      header { padding-right: 80px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a href="https://github.com/HanokuBabu/smart-irrigation-esp32" target="_blank" class="github-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.305-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+        View Source
+      </a>
+      <span class="demo-badge">DEMO MODE</span>
+      <h1>🌱 Smart Irrigation Dashboard</h1>
+      <p class="subtitle">Real-time monitoring & automated watering — <em>Simulated data</em></p>
+    </header>
+
+    <div class="alert alert-demo">
+      <span>⚠️</span>
+      <span>This is a static demo with simulated data. Connect an ESP32 with sensors for real operation. <a href="https://github.com/HanokuBabu/smart-irrigation-esp32" target="_blank" style="color: #b7950b; text-decoration: underline;">View GitHub repo →</a></span>
+    </div>
+
+    <div class="grid">
+      <div class="card soil">
+        <h3>Soil Moisture</h3>
+        <div class="value" id="soilValue">42<span class="unit">%</span></div>
+        <div class="label">Threshold: <span id="soilThreshold">40%</span> | Max: <span id="soilMax">80%</span></div>
+        <div class="progress-bar" style="--accent: #27ae60;">
+          <div class="progress-fill" id="soilBar" style="width: 42%;"></div>
+        </div>
+        <div class="threshold-markers">
+          <span>Dry (0%)</span>
+          <span>Start: 40%</span>
+          <span>Stop: 80%</span>
+          <span>Wet (100%)</span>
+        </div>
+      </div>
+
+      <div class="card temp">
+        <h3>Temperature</h3>
+        <div class="value" id="tempValue">28.5<span class="unit">°C</span></div>
+        <div class="label">Alert threshold: <span id="tempThreshold">35°C</span></div>
+      </div>
+
+      <div class="card humidity">
+        <h3>Humidity</h3>
+        <div class="value" id="humValue">65<span class="unit">%</span></div>
+        <div class="label">Alert threshold: <span id="humThreshold">80%</span></div>
+      </div>
+
+      <div class="card motor">
+        <h3>Water Motor</h3>
+        <div class="value small" id="motorStatus"><span class="status-badge status-off">Stopped</span></div>
+        <div class="label">Runtime: <span id="motorRuntime">0s</span> / <span id="maxDuration">30s</span></div>
+        <div class="btn-group">
+          <button class="btn btn-primary" id="btnMotorOn" onclick="simulateMotor(true)">💧 Start Motor</button>
+          <button class="btn btn-danger" id="btnMotorOff" onclick="simulateMotor(false)" disabled>⏹ Stop Motor</button>
+        </div>
+      </div>
+
+      <div class="card settings">
+        <h3>Settings</h3>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Soil Moisture Threshold</span>
+            <span class="setting-desc">Start irrigation when soil drops below this %</span>
+          </div>
+          <div class="setting-control">
+            <input type="range" id="setSoilThreshold" min="10" max="90" value="40" oninput="updateSettingDemo('soilThreshold', this.value)">
+            <input type="number" id="setSoilThresholdNum" min="10" max="90" value="40" onchange="updateSettingDemo('soilThreshold', this.value)">
+            <span>%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Soil Moisture Max</span>
+            <span class="setting-desc">Stop irrigation when soil reaches this %</span>
+          </div>
+          <div class="setting-control">
+            <input type="range" id="setSoilMax" min="50" max="100" value="80" oninput="updateSettingDemo('soilMax', this.value)">
+            <input type="number" id="setSoilMaxNum" min="50" max="100" value="80" onchange="updateSettingDemo('soilMax', this.value)">
+            <span>%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Irrigation Duration</span>
+            <span class="setting-desc">How long to run the motor (seconds)</span>
+          </div>
+          <div class="setting-control">
+            <input type="range" id="setDuration" min="10" max="300" value="30" oninput="updateSettingDemo('duration', this.value)">
+            <input type="number" id="setDurationNum" min="10" max="300" value="30" onchange="updateSettingDemo('duration', this.value)">
+            <span>s</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Check Interval</span>
+            <span class="setting-desc">Time between automatic checks (seconds)</span>
+          </div>
+          <div class="setting-control">
+            <input type="range" id="setInterval" min="60" max="3600" value="300" step="60" oninput="updateSettingDemo('interval', this.value)">
+            <input type="number" id="setIntervalNum" min="60" max="3600" value="300" step="60" onchange="updateSettingDemo('interval', this.value)">
+            <span>s</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Auto Mode</span>
+            <span class="setting-desc">Automatically control irrigation based on soil moisture</span>
+          </div>
+          <div class="setting-control">
+            <label class="toggle" style="--accent: #9b59b6;">
+              <input type="checkbox" id="setAutoMode" checked onchange="updateSettingDemo('autoMode', this.checked)">
+              <span class="toggle-slider"></span>
+            </label>
+            <span id="autoModeLabel" class="status-badge status-auto">Auto</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Temp Alert Threshold</span>
+            <span class="setting-desc">Alert when temperature exceeds this value</span>
+          </div>
+          <div class="setting-control">
+            <input type="number" id="setTempThreshold" min="20" max="50" value="35" step="0.5" onchange="updateSettingDemo('tempThreshold', this.value)">
+            <span>°C</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Humidity Alert Threshold</span>
+            <span class="setting-desc">Alert when humidity exceeds this value</span>
+          </div>
+          <div class="setting-control">
+            <input type="number" id="setHumThreshold" min="50" max="100" value="80" onchange="updateSettingDemo('humThreshold', this.value)">
+            <span>%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card irrigation">
+        <h3>Irrigation History (Simulated)</h3>
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Duration</th>
+              <th>Soil Before</th>
+              <th>Trigger</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td>Dec 17, 10:30 AM</td><td>30s</td><td>35%</td><td><span class="status-badge status-auto">Auto</span></td></tr>
+            <tr><td>Dec 17, 08:15 AM</td><td>30s</td><td>38%</td><td><span class="status-badge status-auto">Auto</span></td></tr>
+            <tr><td>Dec 16, 06:45 PM</td><td>45s</td><td>32%</td><td><span class="status-badge status-manual">Manual</span></td></tr>
+            <tr><td>Dec 16, 11:20 AM</td><td>30s</td><td>36%</td><td><span class="status-badge status-auto">Auto</span></td></tr>
+            <tr><td>Dec 15, 04:10 PM</td><td>30s</td><td>39%</td><td><span class="status-badge status-auto">Auto</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="feature-highlights">
+      <h3>✨ System Features</h3>
+      <div class="features-grid">
+        <div class="feature-item">
+          <div class="feature-icon" style="background: #e8f8f0; color: #27ae60;">🌱</div>
+          <div class="feature-text"><strong>Auto Irrigation</strong><span>Waters only when soil moisture drops below threshold, stops at optimal level</span></div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" style="background: #ebf5fb; color: #3498db;">📊</div>
+          <div class="feature-text"><strong>Real-time Dashboard</strong><span>Live sensor readings via WebSocket, no polling needed</span></div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" style="background: #fef5e7; color: #f39c12;">🛡️</div>
+          <div class="feature-text"><strong>Safety First</strong><span>Water level detection, max runtime limits, error handling</span></div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" style="background: #f4ecf7; color: #9b59b6;">📱</div>
+          <div class="feature-text"><strong>Mobile Responsive</strong><span>Works on phone, tablet, desktop - access from anywhere</span></div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" style="background: #eafaf1; color: #1abc9c;">⚙️</div>
+          <div class="feature-text"><strong>Fully Configurable</strong><span>Adjust all thresholds, intervals, durations via web UI</span></div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" style="background: #fdedec; color: #e74c3c;">🔌</div>
+          <div class="feature-text"><strong>ESP32 Native</strong><span>Runs entirely on ESP32, no cloud dependency required</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connection-status">
+      <span class="connection-dot demo"></span>
+      <span>Demo Mode — Simulated Data</span>
+      <span style="margin-left: auto; font-family: monospace; font-size: 0.8rem;">GitHub Pages</span>
+    </div>
+  </div>
+
+  <script>
+    // Demo simulation
+    let motorRunning = false;
+    let motorTimer = null;
+    let motorStartTime = 0;
+    let soilMoisture = 42;
+
+    const elements = {
+      soilValue: document.getElementById('soilValue'),
+      soilBar: document.getElementById('soilBar'),
+      soilThreshold: document.getElementById('soilThreshold'),
+      soilMax: document.getElementById('soilMax'),
+      tempValue: document.getElementById('tempValue'),
+      humValue: document.getElementById('humValue'),
+      motorStatus: document.getElementById('motorStatus'),
+      motorRuntime: document.getElementById('motorRuntime'),
+      maxDuration: document.getElementById('maxDuration'),
+      btnMotorOn: document.getElementById('btnMotorOn'),
+      btnMotorOff: document.getElementById('btnMotorOff'),
+    };
+
+    // Simulate sensor fluctuations
+    setInterval(() => {
+      if (!motorRunning) {
+        // Slowly decrease soil moisture when motor off
+        soilMoisture = Math.max(15, soilMoisture - Math.random() * 0.5);
+      } else {
+        // Increase when motor on
+        soilMoisture = Math.min(95, soilMoisture + Math.random() * 2);
+      }
+      updateSoilDisplay();
+      updateTempHumidity();
+    }, 3000);
+
+    function updateSoilDisplay() {
+      elements.soilValue.innerHTML = `${Math.round(soilMoisture)}<span class="unit">%</span>`;
+      elements.soilBar.style.width = `${soilMoisture}%`;
+    }
+
+    function updateTempHumidity() {
+      const temp = 25 + Math.random() * 10;
+      const hum = 50 + Math.random() * 30;
+      elements.tempValue.innerHTML = `${temp.toFixed(1)}<span class="unit">°C</span>`;
+      elements.humValue.innerHTML = `${Math.round(hum)}<span class="unit">%</span>`;
+    }
+
+    function simulateMotor(enable) {
+      motorRunning = enable;
+      elements.btnMotorOn.disabled = enable;
+      elements.btnMotorOff.disabled = !enable;
+
+      if (enable) {
+        motorStartTime = Date.now();
+        elements.motorStatus.innerHTML = '<span class="status-badge status-on">Running</span>';
+        motorTimer = setInterval(() => {
+          const runtime = Math.floor((Date.now() - motorStartTime) / 1000);
+          elements.motorRuntime.textContent = `${runtime}s`;
+          if (runtime >= parseInt(document.getElementById('setDuration').value)) {
+            simulateMotor(false);
+          }
+        }, 1000);
+      } else {
+        elements.motorStatus.innerHTML = '<span class="status-badge status-off">Stopped</span>';
+        elements.motorRuntime.textContent = '0s';
+        if (motorTimer) clearInterval(motorTimer);
+      }
+    }
+
+    function updateSettingDemo(key, value) {
+      const slider = document.getElementById(`set${key.charAt(0).toUpperCase() + key.slice(1)}`);
+      const num = document.getElementById(`set${key.charAt(0).toUpperCase() + key.slice(1)}Num`);
+      if (slider) slider.value = value;
+      if (num) num.value = value;
+
+      // Update display
+      switch(key) {
+        case 'soilThreshold':
+          elements.soilThreshold.textContent = `${value}%`;
+          break;
+        case 'soilMax':
+          elements.soilMax.textContent = `${value}%`;
+          break;
+        case 'duration':
+          elements.maxDuration.textContent = `${value}s`;
+          break;
+        case 'autoMode':
+          document.getElementById('autoModeLabel').textContent = value ? 'Auto' : 'Manual';
+          document.getElementById('autoModeLabel').className = 'status-badge ' + (value ? 'status-auto' : 'status-manual');
+          break;
+        case 'tempThreshold':
+          document.getElementById('tempThreshold').textContent = `${value}°C`;
+          break;
+        case 'humThreshold':
+          document.getElementById('humThreshold').textContent = `${value}%`;
+          break;
+      }
+    }
+
+    // Sync sliders and numbers
+    ['SoilThreshold', 'SoilMax', 'Duration', 'Interval'].forEach(key => {
+      const slider = document.getElementById(`set${key}`);
+      const num = document.getElementById(`set${key}Num`);
+      if (slider && num) {
+        slider.addEventListener('input', () => num.value = slider.value);
+        num.addEventListener('input', () => slider.value = num.value);
+      }
+    });
+
+    // Initial
+    updateSoilDisplay();
+    updateTempHumidity();
+  </script>
+</body>
+</html>
